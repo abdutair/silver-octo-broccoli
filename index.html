@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ТТН генератор</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #111820;
+      --muted: #747982;
+      --line: #e4e6e8;
+      --panel: rgba(255, 255, 255, 0.78);
+      --bg: #f3f3f1;
+      --soft: rgba(255, 255, 255, 0.72);
+      --shadow: 0 18px 45px rgba(17, 24, 32, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 16% 8%, rgba(255,255,255,0.86), transparent 30%),
+        linear-gradient(135deg, #f7f7f5 0%, var(--bg) 52%, #ececea 100%);
+    }
+
+    main {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 430px minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .controls {
+      height: calc(100vh - 36px);
+      overflow: auto;
+      padding: 24px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 28px;
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.92);
+      backdrop-filter: blur(20px);
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 28px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin: 20px 0 12px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(17, 24, 32, 0.08);
+      font-size: 15px;
+      line-height: 1.2;
+      color: #333942;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      height: 44px;
+      border: 1px solid rgba(17, 24, 32, 0.08);
+      border-radius: 14px;
+      padding: 0 14px;
+      font: 15px Arial, sans-serif;
+      color: var(--ink);
+      background: rgba(255,255,255,0.78);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);
+    }
+
+    input[type="file"] {
+      height: auto;
+      padding: 10px;
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .goods-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .goods-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 38px;
+      gap: 8px;
+      align-items: end;
+    }
+
+    button {
+      height: 44px;
+      border: 0;
+      border-radius: 14px;
+      font: 700 14px Arial, sans-serif;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(17, 24, 32, 0.08);
+    }
+
+    .icon-button {
+      color: #821b14;
+      background: rgba(249, 232, 230, 0.9);
+      border: 1px solid #efc5bf;
+    }
+
+    .secondary {
+      color: var(--ink);
+      background: var(--soft);
+      border: 1px solid var(--line);
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--ink);
+    }
+
+    .actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(17, 24, 32, 0.08);
+    }
+
+    .note {
+      margin: 10px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .stage {
+      min-width: 0;
+      height: calc(100vh - 36px);
+      padding: 24px;
+      overflow: auto;
+      border-radius: 28px;
+      background: rgba(255,255,255,0.4);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.72);
+    }
+
+    .paper {
+      width: min(100%, 900px);
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 22px;
+      box-shadow: 0 22px 60px rgba(17, 24, 32, 0.16);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    @media (max-width: 980px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+
+      .controls,
+      .stage {
+        height: auto;
+      }
+
+      .controls {
+        border-radius: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="controls" aria-label="Данные ТТН">
+      <h1>ТТН генератор</h1>
+
+      <label>Номер ТТН
+        <input data-field="ttnNumber" value="262607421" autocomplete="off">
+      </label>
+
+      <h2>Стороны и маршрут</h2>
+      <label>Грузоотправитель
+        <input data-field="consignor" value="北京中铁建工物资有限公司">
+      </label>
+      <label>Грузополучатель
+        <input data-field="consignee" value="中铁建设集团有限公司吉尔吉斯斯坦分公司">
+      </label>
+      <div class="grid">
+        <label>Место погрузки
+          <input data-field="loadingPlace" value="中国">
+        </label>
+        <label>Место разгрузки
+          <input data-field="unloadingPlace" value="吉尔吉斯斯坦">
+        </label>
+      </div>
+
+      <h2>Груз</h2>
+      <div class="grid">
+        <label>Количество мест
+          <input data-field="pieces" value="19">
+        </label>
+        <label>Вид упаковки
+          <input data-field="packing" value="其他包装">
+        </label>
+      </div>
+
+      <div class="goods-list" id="goodsList"></div>
+      <button class="secondary" id="addGood" type="button">Добавить товар</button>
+
+      <div class="grid">
+        <label>Вес брутто
+          <input data-field="grossWeight" value="22600">
+        </label>
+        <label>Стоимость товара
+          <input data-field="goodsValue" value="120695.19人民币">
+        </label>
+      </div>
+      <label>Номер контракта
+        <input data-field="contractNumber" value="">
+      </label>
+
+      <h2>Перевозка</h2>
+      <label>Перевозчик
+        <input data-field="carrier" value="">
+      </label>
+      <label>Дата составления
+        <input data-field="date" value="2026-05-07">
+      </label>
+      <div class="grid">
+        <label>Номер тягача
+          <input data-field="tractor" value="08KG791AQW">
+        </label>
+        <label>Номер прицепа
+          <input data-field="trailer" value="08KG577PN">
+        </label>
+      </div>
+      <label>Фамилия водителя
+        <input data-field="driver" value="BAKTYGULOV NURSULTAN">
+      </label>
+
+      <h2>Печать</h2>
+      <label>Загрузить скриншот печати
+        <input id="stampInput" type="file" accept="image/*">
+      </label>
+      <p class="note">Светлый фон печати будет удален автоматически. Печать ставится в уменьшенную область: 350x300, а если картинка почти круглая - до 350x350.</p>
+
+      <div class="actions">
+        <button class="primary" id="downloadPng" type="button">Скачать PNG</button>
+        <button class="secondary" id="downloadPdf" type="button">Скачать PDF</button>
+      </div>
+    </section>
+
+    <section class="stage" aria-label="Предпросмотр ТТН">
+      <div class="paper">
+        <canvas id="preview" width="1700" height="2200"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('preview');
+    const ctx = canvas.getContext('2d');
+    const template = new Image();
+    template.src = 'assets/ttn-template.png';
+
+    const fieldInputs = [...document.querySelectorAll('[data-field]')];
+    const fieldMap = Object.fromEntries(fieldInputs.map((input) => [input.dataset.field, input]));
+    const goodsList = document.getElementById('goodsList');
+    let stampImage = null;
+    let goods = ['瓷砖、角码'];
+
+    const baseText = {
+      font: 20,
+      color: '#000000',
+      lineHeight: 24,
+    };
+
+    const layout = {
+      ttnNumber: { x: 1264, y: 115, font: 45, color: '#b00000', width: 330, align: 'left' },
+      consignor: { x: 465, y: 322, width: 370, mode: 'wrap', align: 'left' },
+      consignee: { x: 1150, y: 322, width: 370, mode: 'wrap', align: 'left' },
+      loadingPlace: { x: 489, y: 416, width: 370, mode: 'wrap', align: 'left' },
+      unloadingPlace: { x: 1167, y: 416, width: 90, mode: 'fit', align: 'left' },
+      pieces: { x: 505, y: 565, width: 160, align: 'left' },
+      packing: { x: 674, y: 565, width: 175, align: 'left' },
+      goodsValue: { x: 1058, y: 776, width: 1058, align: 'left' },
+      contractNumber: { x: 491, y: 883, width: 340, align: 'left', mode: 'fit' },
+      grossWeight: { x: 1336, y: 565, width: 190, align: 'center' },
+      carrier: { x: 300, y: 1203, width: 530, align: 'left' },
+      date: { x: 390, y: 1279, width: 440, align: 'left' },
+      tractor: { x: 390, y: 1624, width: 140, mode: 'wrap', align: 'left' },
+      driver: { x: 384, y: 1700, width: 140, mode: 'wrap', align: 'left' },
+      trailer: { x: 698, y: 1700, width: 140, mode: 'wrap', align: 'left' },
+      stamp: { x: 330, y: 1008, maxRectW: 350, maxRectH: 300, maxSquare: 350 },
+    };
+
+    const goodsRows = [
+      { x: 797, y: 565, width: 360 },
+      { x: 797, y: 590, width: 360 },
+      { x: 797, y: 617, width: 360 },
+    ];
+
+    function value(name) {
+      return fieldMap[name]?.value.trim() || '';
+    }
+
+    function setFont(size = baseText.font, color = baseText.color) {
+      ctx.font = `${size}px Arial, sans-serif`;
+      ctx.fillStyle = color;
+      ctx.textBaseline = 'top';
+    }
+
+    function splitByWidth(text, width, maxLines = 2) {
+      if (!text) return [];
+      const lines = [];
+      let line = '';
+
+      for (const char of text) {
+        const test = line + char;
+        if (ctx.measureText(test).width <= width || !line) {
+          line = test;
+        } else {
+          lines.push(line);
+          line = char;
+          if (lines.length === maxLines - 1) break;
+        }
+      }
+
+      if (line && lines.length < maxLines) lines.push(line);
+      return lines;
+    }
+
+    function drawLine(text, box, size = baseText.font, color = baseText.color) {
+      if (!text) return;
+      setFont(size, color);
+      ctx.textAlign = box.align || 'left';
+      const x = box.align === 'center' ? box.x + box.width / 2 : box.x;
+      ctx.fillText(text, x, box.y);
+    }
+
+    function drawWrapped(text, box, maxLines = 2) {
+      if (!text) return;
+      setFont(box.font || baseText.font, box.color || baseText.color);
+      ctx.textAlign = box.align || 'left';
+      const lines = splitByWidth(text, box.width, maxLines);
+      const x = box.align === 'center' ? box.x + box.width / 2 : box.x;
+      lines.forEach((line, index) => {
+        ctx.fillText(line, x, box.y + index * baseText.lineHeight);
+      });
+    }
+
+    function drawFit(text, box) {
+      if (!text) return;
+      let size = box.font || baseText.font;
+      while (size > 8) {
+        setFont(size, box.color || baseText.color);
+        if (ctx.measureText(text).width <= box.width) break;
+        size -= 1;
+      }
+      ctx.textAlign = box.align || 'left';
+      const x = box.align === 'center' ? box.x + box.width / 2 : box.x;
+      ctx.fillText(text, x, box.y);
+    }
+
+    function drawField(name) {
+      const box = layout[name];
+      const text = value(name);
+      if (box.mode === 'wrap') {
+        drawWrapped(text, box);
+      } else if (box.mode === 'fit') {
+        drawFit(text, box);
+      } else {
+        drawLine(text, box, box.font || baseText.font, box.color || baseText.color);
+      }
+    }
+
+    function goodsLineSlots() {
+      const slots = [];
+      setFont(baseText.font, baseText.color);
+      for (const item of goods.map((text) => text.trim()).filter(Boolean)) {
+        const wrapped = splitByWidth(item, goodsRows[0].width, 3);
+        for (const line of wrapped) slots.push(line);
+      }
+      return slots.slice(0, goodsRows.length);
+    }
+
+    function drawGoods() {
+      setFont(baseText.font, baseText.color);
+      ctx.textAlign = 'center';
+      goodsLineSlots().forEach((line, index) => {
+        const row = goodsRows[index];
+        ctx.fillText(line, row.x + row.width / 2, row.y);
+      });
+    }
+
+    function removeLightBackground(image) {
+      const temp = document.createElement('canvas');
+      const tempCtx = temp.getContext('2d');
+      temp.width = image.naturalWidth;
+      temp.height = image.naturalHeight;
+      tempCtx.drawImage(image, 0, 0);
+      const pixels = tempCtx.getImageData(0, 0, temp.width, temp.height);
+      const data = pixels.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const brightness = (r + g + b) / 3;
+        const nearWhite = brightness > 215 && Math.max(r, g, b) - Math.min(r, g, b) < 45;
+        if (nearWhite) {
+          data[i + 3] = 0;
+        }
+      }
+
+      tempCtx.putImageData(pixels, 0, 0);
+      return temp;
+    }
+
+    function drawStamp() {
+      if (!stampImage) return;
+      const box = layout.stamp;
+      const aspect = stampImage.width / stampImage.height;
+      const almostSquare = aspect > 0.82 && aspect < 1.22;
+      const maxW = almostSquare ? box.maxSquare : box.maxRectW;
+      const maxH = almostSquare ? box.maxSquare : box.maxRectH;
+      const scale = Math.min(maxW / stampImage.width, maxH / stampImage.height);
+      const width = stampImage.width * scale;
+      const height = stampImage.height * scale;
+      ctx.drawImage(stampImage, box.x, box.y, width, height);
+    }
+
+    function renderGoodsInputs() {
+      goodsList.innerHTML = '';
+      goods.forEach((text, index) => {
+        const row = document.createElement('div');
+        row.className = 'goods-row';
+        row.innerHTML = `
+          <label>Товар ${index + 1}
+            <input data-good-index="${index}" value="${text.replaceAll('"', '&quot;')}">
+          </label>
+          <button class="icon-button" type="button" aria-label="Удалить товар">×</button>
+        `;
+        row.querySelector('input').addEventListener('input', (event) => {
+          goods[index] = event.target.value;
+          render();
+        });
+        row.querySelector('button').addEventListener('click', () => {
+          goods.splice(index, 1);
+          if (!goods.length) goods.push('');
+          renderGoodsInputs();
+          render();
+        });
+        goodsList.appendChild(row);
+      });
+    }
+
+    function render() {
+      if (!template.complete) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(template, 0, 0, canvas.width, canvas.height);
+      drawField('ttnNumber');
+      drawField('consignor');
+      drawField('consignee');
+      drawField('loadingPlace');
+      drawField('unloadingPlace');
+      drawField('pieces');
+      drawField('packing');
+      drawGoods();
+      drawField('grossWeight');
+      drawField('goodsValue');
+      drawField('contractNumber');
+      drawField('carrier');
+      drawField('date');
+      drawField('tractor');
+      drawField('driver');
+      drawField('trailer');
+      drawStamp();
+    }
+
+    function downloadBlob(blob, filename) {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function canvasToJpegBytes() {
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+      const binary = atob(dataUrl.split(',')[1]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    function makePdfFromCanvas() {
+      const imageBytes = canvasToJpegBytes();
+      const encoder = new TextEncoder();
+      const chunks = [];
+      const offsets = [0];
+      let length = 0;
+
+      function addAscii(text) {
+        const bytes = encoder.encode(text);
+        chunks.push(bytes);
+        length += bytes.length;
+      }
+
+      function addBytes(bytes) {
+        chunks.push(bytes);
+        length += bytes.length;
+      }
+
+      function object(id, body) {
+        offsets[id] = length;
+        addAscii(`${id} 0 obj\n${body}\nendobj\n`);
+      }
+
+      addAscii('%PDF-1.4\n');
+      object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+      object(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+      object(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1700 2200] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+
+      offsets[4] = length;
+      addAscii(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width 1700 /Height 2200 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`);
+      addBytes(imageBytes);
+      addAscii('\nendstream\nendobj\n');
+
+      const content = 'q\n1700 0 0 2200 0 0 cm\n/Im0 Do\nQ\n';
+      object(5, `<< /Length ${content.length} >>\nstream\n${content}endstream`);
+
+      const xrefOffset = length;
+      addAscii('xref\n0 6\n0000000000 65535 f \n');
+      for (let i = 1; i <= 5; i += 1) {
+        addAscii(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+      }
+      addAscii(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+      const pdf = new Uint8Array(length);
+      let position = 0;
+      for (const chunk of chunks) {
+        pdf.set(chunk, position);
+        position += chunk.length;
+      }
+      return new Blob([pdf], { type: 'application/pdf' });
+    }
+
+    fieldInputs.forEach((input) => input.addEventListener('input', render));
+
+    document.getElementById('addGood').addEventListener('click', () => {
+      if (goods.length >= 3) return;
+      goods.push('');
+      renderGoodsInputs();
+      render();
+    });
+
+    document.getElementById('stampInput').addEventListener('change', (event) => {
+      const file = event.target.files[0];
+      if (!file) {
+        stampImage = null;
+        render();
+        return;
+      }
+      const image = new Image();
+      image.addEventListener('load', () => {
+        stampImage = removeLightBackground(image);
+        URL.revokeObjectURL(image.src);
+        render();
+      });
+      image.src = URL.createObjectURL(file);
+    });
+
+    document.getElementById('downloadPng').addEventListener('click', () => {
+      canvas.toBlob((blob) => downloadBlob(blob, 'ttn.png'), 'image/png');
+    });
+
+    document.getElementById('downloadPdf').addEventListener('click', () => {
+      downloadBlob(makePdfFromCanvas(), 'ttn.pdf');
+    });
+
+    renderGoodsInputs();
+    template.addEventListener('load', render);
+  </script>
+</body>
+</html>
